@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>台灣離島旅遊</title>
+
+<style>
+body{
+  margin:0;
+  font-family:"Noto Sans TC";
+  background:linear-gradient(to bottom,#caf0f8,#f1faff);
+}
+
+/* HEADER */
+header{
+  background:linear-gradient(135deg,#0077b6,#00b4d8);
+  color:white;
+  text-align:center;
+  padding:15px;
+}
+
+input{
+  width:90%;
+  padding:10px;
+  border:none;
+  border-radius:25px;
+  margin-top:10px;
+}
+
+/* NAV */
+.nav{
+  display:flex;
+  justify-content:center;
+  gap:10px;
+  margin:10px;
+}
+
+.nav button{
+  padding:8px 14px;
+  border:none;
+  border-radius:20px;
+  cursor:pointer;
+}
+
+.active{background:#ffb703;}
+
+/* GRID */
+.container{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:15px;
+  padding:15px;
+}
+
+/* CARD */
+.card{
+  background:white;
+  border-radius:15px;
+  padding:15px;
+  text-align:center;
+  box-shadow:0 5px 15px rgba(0,0,0,0.1);
+}
+
+.icon{font-size:40px;}
+
+/* DETAIL */
+.detail{
+  display:none;
+  padding:15px;
+}
+
+.block{
+  background:white;
+  padding:15px;
+  border-radius:15px;
+  margin-bottom:10px;
+}
+
+/* BUTTON */
+.btn{
+  padding:8px 12px;
+  border:none;
+  border-radius:20px;
+  margin:5px;
+  cursor:pointer;
+}
+
+.save{background:#ffb703;}
+.del{background:#ff4d6d;color:white;}
+.back{background:#adb5bd;}
+
+.map-link{
+  display:block;
+  padding:6px;
+  margin:5px 0;
+  background:#e0f7ff;
+  border-radius:10px;
+  text-decoration:none;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>🌊 台灣離島旅遊</h2>
+  <input id="search" placeholder="搜尋離島 / 景點 / 美食 / 特產">
+</header>
+
+<div class="nav">
+  <button id="homeBtn" class="active" onclick="showPage('home')">🏝️ 首頁</button>
+  <button id="favBtn" onclick="showPage('fav')">⭐ 收藏</button>
+</div>
+
+<div class="container" id="container"></div>
+<div class="container" id="favContainer" style="display:none;"></div>
+<div class="detail" id="detail"></div>
+
+<script>
+
+/* 🏝️ 離島資料 */
+const islands={
+澎湖:{
+icon:"🏝️",
+特色:"玄武岩、海鮮、花火節",
+景點:["澎湖跨海大橋","雙心石滬","七美嶼","吉貝嶼"],
+美食:["小管","牡蠣","花枝丸","仙人掌冰"],
+特產:["黑糖糕"]
+},
+金門:{
+icon:"🏯",
+特色:"戰地文化",
+景點:["翟山坑道","莒光樓","古寧頭戰史館"],
+美食:["廣東粥","牛肉麵","炸蚵嗲"],
+特產:["高粱酒"]
+},
+馬祖:{
+icon:"🌊",
+特色:"藍眼淚",
+景點:["芹壁村","北海坑道","大坵島"],
+美食:["老酒麵線","紅糟料理"],
+特產:["魚麵"]
+},
+綠島:{
+icon:"🌿",
+特色:"潛水天堂",
+景點:["朝日溫泉","人權文化園區","哈巴狗岩"],
+美食:["海草冰","飛魚料理"],
+特產:["海草產品"]
+},
+蘭嶼:{
+icon:"🛶",
+特色:"達悟族文化",
+景點:["蘭嶼燈塔","野銀地下屋","雙獅岩"],
+美食:["飛魚乾","芋頭"],
+特產:["拼板舟"]
+},
+小琉球:{
+icon:"🐢",
+特色:"海龜天堂",
+景點:["花瓶岩","美人洞","烏鬼洞"],
+美食:["烤魷魚","海鮮燒烤"],
+特產:["麻花捲"]
+}
+};
+
+/* 📍 景點資料（搜尋用） */
+const spots={
+"雙心石滬":{island:"澎湖",desc:"愛心形捕魚石滬"},
+"澎湖跨海大橋":{island:"澎湖",desc:"跨海大橋"},
+"七美嶼":{island:"澎湖",desc:"壯麗海岸小島"},
+"吉貝嶼":{island:"澎湖",desc:"沙灘水上活動"},
+
+"翟山坑道":{island:"金門",desc:"軍事坑道"},
+"莒光樓":{island:"金門",desc:"地標建築"},
+"古寧頭戰史館":{island:"金門",desc:"戰役歷史館"},
+
+"芹壁村":{island:"馬祖",desc:"石屋聚落"},
+"北海坑道":{island:"馬祖",desc:"戰備坑道"},
+"大坵島":{island:"馬祖",desc:"梅花鹿"},
+
+"朝日溫泉":{island:"綠島",desc:"海底溫泉"},
+"人權文化園區":{island:"綠島",desc:"歷史文化"},
+"哈巴狗岩":{island:"綠島",desc:"海蝕岩"},
+
+"蘭嶼燈塔":{island:"蘭嶼",desc:"海景燈塔"},
+"野銀地下屋":{island:"蘭嶼",desc:"傳統建築"},
+"雙獅岩":{island:"蘭嶼",desc:"奇岩"},
+
+"花瓶岩":{island:"小琉球",desc:"珊瑚岩"},
+"美人洞":{island:"小琉球",desc:"天然洞穴"},
+"烏鬼洞":{island:"小琉球",desc:"海蝕地形"}
+};
+
+const container=document.getElementById("container");
+const favContainer=document.getElementById("favContainer");
+const detail=document.getElementById("detail");
+
+/* ⭐ 收藏 */
+function getFav(){return JSON.parse(localStorage.getItem("fav"))||[];}
+function getSpotFav(){return JSON.parse(localStorage.getItem("spotFav"))||[];}
+
+/* ⭐ 收藏離島 */
+function saveIsland(n){
+let f=getFav();
+if(!f.includes(n)){
+f.push(n);
+localStorage.setItem("fav",JSON.stringify(f));
+alert("已收藏離島");
+}
+}
+
+/* ⭐ 收藏景點 */
+function saveSpot(n){
+let f=getSpotFav();
+if(!f.includes(n)){
+f.push(n);
+localStorage.setItem("spotFav",JSON.stringify(f));
+alert("已收藏景點");
+}
+}
+
+/* ❌ 刪除離島收藏 */
+function removeIsland(n){
+let f=getFav().filter(i=>i!==n);
+localStorage.setItem("fav",JSON.stringify(f));
+renderFav();
+}
+
+/* ❌ 刪除景點收藏 */
+function removeSpot(n){
+let f=getSpotFav().filter(i=>i!==n);
+localStorage.setItem("spotFav",JSON.stringify(f));
+renderFav();
+}
+
+/* 🏝️ 首頁 */
+function render(){
+container.innerHTML="";
+Object.keys(islands).forEach(i=>{
+container.innerHTML+=`
+<div class="card" onclick="openIsland('${i}')">
+<div class="icon">${islands[i].icon}</div>
+<h3>${i}</h3>
+</div>`;
+});
+}
+
+/* 📄 詳細頁 */
+function openIsland(name){
+let d=islands[name];
+
+container.style.display="none";
+favContainer.style.display="none";
+detail.style.display="block";
+
+let html=`<h2>${name}</h2>`;
+
+html+=`<div class="block"><h3>特色</h3><p>${d.特色}</p></div>`;
+
+html+=`<div class="block"><h3>景點</h3>`;
+d.景點.forEach(s=>{
+html+=`
+<a class="map-link" target="_blank"
+href="https://www.google.com/maps/search/${s}">${s}</a>
+<button class="btn save" onclick="saveSpot('${s}')">⭐收藏景點</button>`;
+});
+html+=`</div>`;
+
+html+=`<div class="block"><h3>美食</h3><p>${d.美食.join("、")}</p></div>`;
+html+=`<div class="block"><h3>特產</h3><p>${d.特產.join("、")}</p></div>`;
+
+html+=`
+<button class="btn save" onclick="saveIsland('${name}')">⭐收藏離島</button>
+<button class="btn back" onclick="back()">⬅返回</button>`;
+
+detail.innerHTML=html;
+}
+
+/* ⭐ 收藏頁 */
+function renderFav(){
+favContainer.innerHTML="";
+
+/* 離島 */
+favContainer.innerHTML+="<h3>🏝️ 離島收藏</h3>";
+getFav().forEach(n=>{
+favContainer.innerHTML+=`
+<div class="card">
+<div class="icon">${islands[n].icon}</div>
+<h3>${n}</h3>
+<button class="btn del" onclick="removeIsland('${n}')">❌取消收藏</button>
+</div>`;
+});
+
+/* 景點 */
+favContainer.innerHTML+="<h3>📍 景點收藏</h3>";
+getSpotFav().forEach(s=>{
+favContainer.innerHTML+=`
+<div class="card">
+<h3>${s}</h3>
+<button class="btn del" onclick="removeSpot('${s}')">❌取消收藏</button>
+</div>`;
+});
+}
+
+/* 🧭 切換 */
+function showPage(p){
+detail.style.display="none";
+
+if(p==="home"){
+container.style.display="grid";
+favContainer.style.display="none";
+render();
+}
+
+if(p==="fav"){
+container.style.display="none";
+favContainer.style.display="grid";
+renderFav();
+}
+}
+
+/* ⬅返回 */
+function back(){
+detail.style.display="none";
+showPage("home");
+}
+
+/* 🔍 搜尋（景點直接顯示介紹） */
+document.getElementById("search").addEventListener("input",e=>{
+const k=e.target.value;
+
+container.innerHTML="";
+
+let found=false;
+
+Object.keys(spots).forEach(s=>{
+if(s.includes(k)){
+found=true;
+container.innerHTML+=`
+<div class="block">
+<h3>📍 ${s}</h3>
+<p>🏝️ ${spots[s].island}</p>
+<p>${spots[s].desc}</p>
+<button class="btn save" onclick="saveSpot('${s}')">⭐收藏</button>
+<a class="map-link" target="_blank"
+href="https://www.google.com/maps/search/${s}">地圖</a>
+</div>`;
+}
+});
+
+if(!found){
+Object.keys(islands).forEach(i=>{
+if(i.includes(k)){
+container.innerHTML+=`
+<div class="card" onclick="openIsland('${i}')">
+<div class="icon">${islands[i].icon}</div>
+<h3>${i}</h3>
+</div>`;
+}
+});
+}
+
+if(k==="") render();
+});
+
+/* init */
+render();
+
+</script>
+
+</body>
+</html>
